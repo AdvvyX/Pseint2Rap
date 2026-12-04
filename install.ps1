@@ -1,4 +1,4 @@
-# Instala psc2rap (Pseint2Rap, binario Rust) en Windows.
+﻿# Instala psc2rap (Pseint2Rap, binario Rust) en Windows.
 # Uso: irm https://raw.githubusercontent.com/ZLostTK/Pseint2Rap/main/install.ps1 | iex
 #
 # Descarga el zip autocontenido del repo publico de releases (binario +
@@ -14,6 +14,12 @@ $BinDir = Join-Path $InstallDir "bin"
 
 function Write-Step($msg) { Write-Host "[psc2rap] $msg" -ForegroundColor Cyan }
 function Write-Warn2($msg) { Write-Host "[psc2rap] $msg" -ForegroundColor Yellow }
+
+function Invoke-Native([scriptblock]$sb) {
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
+  try { & $sb } finally { $ErrorActionPreference = $prev }
+}
 
 function Add-ToUserPath($dir) {
   $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -42,7 +48,7 @@ if (-not $esLegacy) {
     if ($py) { $pyCmd = $py }
   }
   if ($pyCmd) {
-    $pipOut = & $pyCmd.Source -m pip show pseint2rap 2>$null
+    $pipOut = Invoke-Native { & $pyCmd.Source -m pip show pseint2rap 2>$null }
     if ($LASTEXITCODE -eq 0 -and $pipOut) { $esLegacy = $true }
   }
 }
@@ -50,7 +56,7 @@ if ($esLegacy) {
   Write-Step "Detectada una instalacion anterior de pseint2rap (Python); eliminandola por completo"
   if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
   if ($pyCmd) {
-    & $pyCmd.Source -m pip uninstall -y pseint2rap 2>$null | Out-Null
+    Invoke-Native { & $pyCmd.Source -m pip uninstall -y pseint2rap 2>$null } | Out-Null
     Write-Step "Paquete pip 'pseint2rap' desinstalado (si existia)"
   }
 }
@@ -122,14 +128,21 @@ if (-not $bin -or -not (Test-Path $bin)) {
     if (Test-Path (Join-Path $InstallDir ".git")) {
       Write-Step "Actualizando fuente en $InstallDir"
       Push-Location $InstallDir
-      try { git pull --ff-only origin main | Out-Host } finally { Pop-Location }
+      try {
+        Invoke-Native { git pull --ff-only origin main | Out-Host }
+        if ($LASTEXITCODE -ne 0) { throw "git pull fallo (codigo $LASTEXITCODE)" }
+      } finally { Pop-Location }
     } else {
       Write-Step "Clonando https://github.com/$SrcRepo.git (modo dev)"
-      git clone --depth 1 "https://github.com/$SrcRepo.git" $InstallDir | Out-Host
+      Invoke-Native { git clone --depth 1 "https://github.com/$SrcRepo.git" $InstallDir | Out-Host }
+      if ($LASTEXITCODE -ne 0) { throw "git clone fallo (codigo $LASTEXITCODE)" }
     }
     Write-Step "Compilando con cargo (release)..."
     Push-Location $InstallDir
-    try { cargo build --release } finally { Pop-Location }
+    try {
+      Invoke-Native { cargo build --release }
+      if ($LASTEXITCODE -ne 0) { throw "cargo build fallo (codigo $LASTEXITCODE)" }
+    } finally { Pop-Location }
     $bin = Join-Path $InstallDir "target\release\psc2rap.exe"
   } else {
     throw "No hay binario precompilado para esta maquina. Compilalo desde el fuente con cargo, o usa `$env:PSEINT2RAP_DEV=1 teniendo acceso al repo privado."
@@ -157,7 +170,11 @@ if (Test-Path $coordDir) {
   if ($npm) {
     Write-Step "Instalando dependencias del coordinador (npm install en coord/)"
     Push-Location $coordDir
-    try { npm install --no-audit --no-fund | Out-Null; Write-Step "Coordinador listo" }
+    try {
+      Invoke-Native { npm install --no-audit --no-fund | Out-Null }
+      if ($LASTEXITCODE -ne 0) { throw "npm exit $LASTEXITCODE" }
+      Write-Step "Coordinador listo"
+    }
     catch { Write-Warn2 "npm install fallo; el conversor funciona igual, solo faltara -i/-e" }
     finally { Pop-Location }
   } else {
