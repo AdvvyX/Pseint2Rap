@@ -9,6 +9,7 @@ set -euo pipefail
 
 SRC_REPO="ZLostTK/Pseint2Rap-priv"        # privado: solo para el modo dev
 BIN_REPO="ZLostTK/Pseint2Rap"    # publico: binarios
+BIN_REPO_DL="https://github.com/$BIN_REPO/releases/download"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/Pseint2Rap"
 BIN_DIR="$HOME/.local/bin"
 
@@ -18,6 +19,48 @@ die() { printf '\033[31m[psc2rap]\033[0m %s\n' "$*" >&2; exit 1; }
 
 command -v curl >/dev/null 2>&1 || die "Se necesita curl para descargar."
 command -v tar >/dev/null 2>&1 || die "Se necesita tar para extraer."
+
+# ── Limpieza de la version vieja (Python/legacy) ────────────────────────────
+# Marcas de la instalacion antigua: el paquete pseint2rap/ dentro de la
+# carpeta, su pyproject.toml, o el paquete pip del mismo nombre. Si existe,
+# se elimina POR COMPLETO (carpeta + paquete pip) antes de instalar el nuevo.
+es_legacy=0
+if [ -d "$INSTALL_DIR/pseint2rap" ] || [ -f "$INSTALL_DIR/pyproject.toml" ] \
+   || [ -f "$INSTALL_DIR/pseint2rap.py" ]; then
+  es_legacy=1
+fi
+if command -v python3 >/dev/null 2>&1 \
+   && python3 -m pip show pseint2rap >/dev/null 2>&1; then
+  es_legacy=1
+fi
+if [ "$es_legacy" = "1" ]; then
+  step "Detectada una instalacion anterior de pseint2rap (Python); eliminandola por completo"
+  rm -rf "$INSTALL_DIR"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -m pip uninstall -y pseint2rap >/dev/null 2>&1 \
+      || python3 -m pip uninstall -y --break-system-packages pseint2rap >/dev/null 2>&1 \
+      || true
+    # barrido final SOLO en el site-packages del usuario: si pip no pudo
+    # (metadatos rotos, PEP 668), se borra a mano. Nunca se toca lo que
+    # import resuelva fuera del user-site (una instalacion editable apunta
+    # al codigo fuente y borraria el proyecto).
+    if python3 -m pip show pseint2rap >/dev/null 2>&1; then
+      python3 - <<'PYSWEEP'
+import glob, os, shutil, site
+sp = site.getusersitepackages()
+for p in glob.glob(os.path.join(sp, "pseint2rap*")):
+    if os.path.isdir(p):
+        shutil.rmtree(p, ignore_errors=True)
+    else:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+PYSWEEP
+    fi
+    step "Paquete pip 'pseint2rap' desinstalado (si existia)"
+  fi
+fi
 
 os_arch() {
   local os arch
@@ -49,13 +92,45 @@ if [ -n "${ASSET:-}" ]; then
   fi
   mkdir -p "$INSTALL_DIR"
   step "Descargando $ASSET.tar.gz (release mas reciente)"
-  if curl -fsSL --max-time 120 "$URL" -o "$tmp/pkg.tar.gz"; then
+  # la URL latest/download puede dar 404 unos minutos tras subir/reemplazar
+  # un asset (cache del CDN): se reintenta y hay fallback por tag exacto.
+  URLS="$URL"
+  # tag exacto como fallback (la URL latest puede estar cacheada en 404)
+  REL_JSON="$(curl -fsSL --max-time 15 https://api.github.com/repos/$BIN_REPO/releases/latest 2>/dev/null)"
+  TAG=""
+  if [ -n "$REL_JSON" ]; then
+    TAG="$(printf '%s' "$REL_JSON" | grep -o '"tag_name": *"[^"]*"' | head -1 | sed 's/.*: *"//; s/"//')"
+  fi
+  if [ -n "$TAG" ]; then
+    URLS="$URLS https://github.com/$BIN_REPO/releases/download/$TAG/$ASSET.tar.gz"
+  fi
+  BIN=""
+  for u in $URLS; do
+    # reconstruir la URL por tag (necesita el formato completo)
+    case "$u" in
+      http*) url="$u" ;;
+      *) url="https://github.com/$u" ;;
+    esac
+    i=1
+    while [ $i -le 3 ]; do
+      step "Descarga (intento $i): $url"
+      if curl -fsSL --max-time 120 "$url" -o "$tmp/pkg.tar.gz"; then
+        tar -xzf "$tmp/pkg.tar.gz" -C "$tmp" && break 2
+      fi
+      warn "fallo la descarga; reintentando..."
+      sleep $((3 * i))
+      i=$((i + 1))
+    done
+  done
+  if [ -f "$tmp/pkg.tar.gz" ] && tar -tzf "$tmp/pkg.tar.gz" >/dev/null 2>&1; then
+    rm -rf "$INSTALL_DIR"
+    mkdir -p "$INSTALL_DIR"
     tar -xzf "$tmp/pkg.tar.gz" -C "$tmp"
     mv "$tmp"/psc2rap-*/* "$INSTALL_DIR/"
     BIN="$INSTALL_DIR/psc2rap"
     chmod +x "$BIN"
   else
-    warn "No hay release precompilado para $ASSET."
+    warn "No hay release precompilado para $ASSET. Descargalo a mano desde https://github.com/$BIN_REPO/releases/latest"
   fi
 fi
 
@@ -82,8 +157,12 @@ fi
 
 "$BIN" -v || die "el binario no arranca"
 
-# lanzadores en ~/.local/bin con PSC2RAP_HOME apuntando a los recursos
+# lanzadores en ~/.local/bin con PSC2RAP_HOME apuntando a los recursos.
+# Se eliminan los anteriores ANTES de escribir: la instalacion Python-era
+# dejaba psc2rap como symlink -> pseint2rap (archivo), y escribir a traves
+# del symlink crea un loop psc2rap -> pseint2rap -> psc2rap.
 mkdir -p "$BIN_DIR"
+rm -f "$BIN_DIR/psc2rap" "$BIN_DIR/pseint2rap"
 cat > "$BIN_DIR/psc2rap" <<WRAP
 #!/usr/bin/env bash
 set -euo pipefail

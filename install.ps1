@@ -27,12 +27,40 @@ function Add-ToUserPath($dir) {
   return $true
 }
 
+# ── Limpieza de la version vieja (Python/legacy) ────────────────────────────
+# Marcas de la instalacion antigua: el paquete pseint2rap\ dentro de la
+# carpeta, su pyproject.toml, el shim .ps1 viejo, o el paquete pip del mismo
+# nombre. Si existe, se elimina POR COMPLETO antes de instalar el nuevo.
+$esLegacy = (Test-Path (Join-Path $InstallDir "pseint2rap")) `
+  -or (Test-Path (Join-Path $InstallDir "pyproject.toml")) `
+  -or (Test-Path (Join-Path $InstallDir "bin\pseint2rap.ps1"))
+if (-not $esLegacy) {
+  $pyCmd = Get-Command python -ErrorAction SilentlyContinue
+  if (-not $pyCmd) { $pyCmd = Get-Command python3 -ErrorAction SilentlyContinue }
+  if (-not $pyCmd) {
+    $py = Get-Command py -ErrorAction SilentlyContinue
+    if ($py) { $pyCmd = $py }
+  }
+  if ($pyCmd) {
+    $pipOut = & $pyCmd.Source -m pip show pseint2rap 2>$null
+    if ($LASTEXITCODE -eq 0 -and $pipOut) { $esLegacy = $true }
+  }
+}
+if ($esLegacy) {
+  Write-Step "Detectada una instalacion anterior de pseint2rap (Python); eliminandola por completo"
+  if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir }
+  if ($pyCmd) {
+    & $pyCmd.Source -m pip uninstall -y pseint2rap 2>$null | Out-Null
+    Write-Step "Paquete pip 'pseint2rap' desinstalado (si existia)"
+  }
+}
+
 $bin = ""
 
 # 1) release precompilado (autocontenido)
 $arch = if ([Environment]::Is64BitOperatingSystem) { "x86_64" } else { "" }
 if ($arch) {
-  $asset = "psc2rap-$arch-windows.zip"
+  $asset = "psc2rap-windows-$arch.zip"
   $url = "https://github.com/$BinRepo/releases/latest/download/$asset"
   $tmpZip = Join-Path $env:TEMP $asset
   $tmpDir = Join-Path $env:TEMP "psc2rap_pkg"
@@ -43,7 +71,37 @@ if ($arch) {
     }
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
     Write-Step "Descargando $asset (release mas reciente)"
-    Invoke-WebRequest -Uri $url -OutFile $tmpZip
+    # la URL latest/download puede dar 404 unos minutos tras subir/reemplazar
+    # un asset (cache del CDN): se reintenta y hay fallback por tag exacto.
+    $urls = @(
+      "https://github.com/$BinRepo/releases/latest/download/$asset"
+    )
+    try {
+      $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$BinRepo/releases/latest" -TimeoutSec 15
+      if ($rel.tag_name) {
+        $urls += "https://github.com/$BinRepo/releases/download/$($rel.tag_name)/$asset"
+      }
+    } catch { Write-Warn2 "No pude consultar la API de releases; solo reintento directo." }
+    $ok = $false
+    $ultimoError = $null
+    foreach ($u in $urls) {
+      for ($i = 1; $i -le 3 -and -not $ok; $i++) {
+        try {
+          Write-Step "Descarga (intento $i): $u"
+          Invoke-WebRequest -Uri $u -OutFile $tmpZip -UseBasicParsing
+          $ok = $true
+        } catch {
+          $ultimoError = $_.Exception.Message
+          Write-Warn2 "fallo: $ultimoError"
+          Start-Sleep -Seconds (3 * $i)
+        }
+      }
+      if ($ok) { break }
+    }
+    if (-not $ok) {
+      throw "no se pudo descargar el asset. Descargalo a mano desde https://github.com/$BinRepo/releases/latest y descomprimelo en $InstallDir (ultimo error: $ultimoError)"
+    }
+    $tmpDir = Join-Path $env:TEMP "psc2rap_pkg"
     if (Test-Path $tmpDir) { Remove-Item -Recurse -Force $tmpDir }
     Expand-Archive -Path $tmpZip -DestinationPath $tmpDir
     $inner = Get-ChildItem -Path $tmpDir -Directory | Select-Object -First 1
