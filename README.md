@@ -221,7 +221,7 @@ vez al dia, si existe una version nueva.
 <p align="center">
   <a href="https://github.com/ZLostTK"><img src="https://github.com/ZLostTK.png?size=72" width="72" alt="ZLostTK"/><br><b>ZLostTK</b><br><sub>autor</sub></a>
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/AdvvyX"><img src="https://github.com/AdvvyX.png?size=72" width="72" alt="AdvvyX"/><br><b>AdvvyX</b><br><sub>contribuidor</sub></a>
+  <a href="https://github.com/AdvvyX"><img src="https://github.com/AdvvyX.png?size=72" width="72" alt="AdvvyX"/><br><b>AdvvyX</b><br><sub>funciones RAPTOR (AZAR, ALEATORIO,<br>CONCATENAR, ATAN) y condiciones booleanas</sub></a>
 </p>
 
 ## Soporte
