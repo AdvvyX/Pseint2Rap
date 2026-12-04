@@ -1,4 +1,4 @@
-# psc2rap - PSeInt (.psc) a RAPTOR 2016 (.rap)
+# <img src="logo.png" width="48" align="top" alt="psc2rap"/> psc2rap - PSeInt (.psc) a RAPTOR 2016 (.rap)
 
 Convierte pseudocodigo de PSeInt en diagramas de flujo **reales** de RAPTOR 2016
 (archivos `.rap` binarios) que se abren y **ejecutan** en RAPTOR 4.0.7.1: loops,
