@@ -1,11 +1,28 @@
-# <img src="logo.png" width="48" align="top" alt="psc2rap"/> psc2rap - PSeInt (.psc) a RAPTOR 2016 (.rap)
+<p align="center">
+  <img src="logo.png" width="140" height="140" alt="psc2rap">
+</p>
 
-Convierte pseudocodigo de PSeInt en diagramas de flujo **reales** de RAPTOR 2016
-(archivos `.rap` binarios) que se abren y **ejecutan** en RAPTOR 4.0.7.1: loops,
-subcharts, arreglos 1D/2D, procedimientos con parametros in/out, prompts que
-RAPTOR evalua al mostrar el dialogo.
+<h1 align="center">Pseint2Rap</h1>
 
-Tambien acepta `.ext`: un JSON normalizado que genera el coordinador IA incluido.
+<p align="center">
+  <a href="https://github.com/ZLostTK/Pseint2Rap/releases"><img src="https://img.shields.io/github/v/release/ZLostTK/Pseint2Rap?style=flat&colorA=0f172a&colorB=38bdf8&label=version" alt="ultima version"></a>
+  <a href="https://github.com/ZLostTK/Pseint2Rap/releases"><img src="https://img.shields.io/github/downloads/ZLostTK/Pseint2Rap/total?style=flat&colorA=0f172a&colorB=38bdf8&label=descargas" alt="descargas"></a>
+  <a href="https://github.com/ZLostTK/Pseint2Rap/stargazers"><img src="https://img.shields.io/github/stars/ZLostTK/Pseint2Rap?style=flat&colorA=0f172a&colorB=38bdf8&label=stars" alt="stars"></a>
+  <img src="https://img.shields.io/badge/Rust-nativo-dea584?style=flat&colorA=0f172a&colorB=dea584&logo=rust" alt="hecho en Rust">
+  <img src="https://img.shields.io/badge/plataformas-Linux%20%7C%20Windows-4c1?style=flat&colorA=0f172a&colorB=4c1" alt="Linux y Windows"><br>
+  <a href="https://discord.com/invite/wbPPpcPfMS"><img src="https://img.shields.io/badge/Discord-AnxerShop-5865F2?style=flat&colorA=0f172a&colorB=5865F2&logo=discord&logoColor=white" alt="Discord de AnxerShop"></a>
+  <img src="https://img.shields.io/badge/SEMESTRAL-%2425_MXN-22c55e?style=flat&colorA=0f172a&colorB=22c55e" alt="SEMESTRAL $25 MXN">
+  <img src="https://img.shields.io/badge/LIFETIME-%24120_MXN-a855f7?style=flat&colorA=0f172a&colorB=a855f7" alt="LIFETIME $120 MXN">
+</p>
+
+<p align="center">
+  Convierte pseudocodigo de <b>PSeInt</b> en diagramas de flujo <b>reales</b> de RAPTOR 2016
+  (archivos <code>.rap</code> binarios), verificados abriendose y ejecutandose en RAPTOR 4.0.7.1.
+</p>
+
+<p align="center">
+  Un binario nativo, sin dependencias: instalas, activas tu licencia y conviertes.
+</p>
 
 ## Instalar
 
@@ -22,7 +39,9 @@ irm https://raw.githubusercontent.com/ZLostTK/Pseint2Rap/main/install.ps1 | iex
 ```
 
 El instalador descarga el release mas reciente, crea los comandos `psc2rap` y
-`pseint2rap` en tu PATH y deja todo listo. Reabre la terminal despues de instalar.
+`pseint2rap` en tu PATH y deja todo listo. Si tienes una instalacion anterior
+(version Python), la elimina por completo y la sustituye. Reabre la terminal
+despues de instalar.
 
 ## Licencia
 
@@ -30,23 +49,23 @@ psc2rap es software de pago. Sin licencia el programa instala y muestra la
 ayuda, pero no convierte.
 
 | Plan | Precio | Duracion | Dispositivos |
-|---|---|---|---|
-| SEMESTRAL | $25 MXN | 183 dias | 3 |
-| LIFETIME | $120 MXN | indefinida | 3 |
+| --- | --- | --- | --- |
+| SEMESTRAL | **$25 MXN** | 183 dias | 3 |
+| LIFETIME | **$120 MXN** | indefinida | 3 |
 
 **Pide tu licencia por correo (anxerdev@gmail.com) o en el Discord de
 AnxerShop: https://discord.com/invite/wbPPpcPfMS**
 
 Recibes una clave `AXS-XXXX-XXXX-XXXX` y la activas:
 
-```text
+```bash
 psc2rap --activate AXS-XXXX-XXXX-XXXX
 ```
 
 - **3 dispositivos por clave**: `psc2rap --deactivate` libera el cupo al
   instante para mover la licencia a otra maquina.
 - **Funciona sin internet**: la conversion es 100% local y la licencia se
-  verifica en tu maquina; con conexion periódica se mantiene al dia sola.
+  verifica en tu maquina; con conexion periodica se mantiene al dia sola.
 - `psc2rap --license` muestra plan, vencimiento y dispositivo.
 
 ## Uso
@@ -71,7 +90,7 @@ RAPTOR en vivo (requiere RAPTOR instalado; Wine en Linux)
 
 Coordinador IA (modelo en el navegador, tu proveedor)
   -i, --ui                          abrir el coordinador en http://127.0.0.1:8612
-  -e, --exam [n]                    examen de n escenarios con calificacion
+  -e, --exam [n] [--ram MB] [--cpu N]   examen de n escenarios con calificacion
 
 Licencia
   --activate <clave>                activar tu clave en esta maquina
@@ -90,7 +109,7 @@ Opciones
 ## Que traduce
 
 | PSeInt | Raptor |
-|---|---|
+| --- | --- |
 | `Algoritmo ... FinAlgoritmo` | subchart `main` (Start/End) |
 | `Definir x Como Entero/Real/Caracter/Logico` | asignacion inicial `x:=0 / 0.0 / "" / true` |
 | `Escribir a, b, c` | `PUT "a" + b + "c"` (expresion concatenada con `+`) |
@@ -143,25 +162,46 @@ Is_Character, Is_Array, Is_2D_Array`.
 Caso especial: `Minusculas(v) = "s"` (comillas simples o dobles) -> `(v = "s" or v = "S")`
 (Raptor 2016 no tiene to_lower).
 
+## Proteccion automatica con Is_Number
+
+RAPTOR convierte a numero lo tecleado en un GET si parece numerico (`"3"` guarda `3`),
+y comparar numero con string da el error de ejecucion
+`Can't compare these values: NUMBER_KIND STRING_KIND`.
+
+El traductor **detecta la intencion** de los rangos de caracteres en un `Si`
+(`(mat[f,c] >= "A" Y mat[f,c] <= "Z") O (mat[f,c] >= "a" ... <= "z")`, digitos `>= "0" <= "9"`)
+y reestructura automaticamente con una variable temporal:
+
+```text
+esNum1 := mat[f,c]
+Si Is_Number(esNum1) Entonces -> rama de numeros (digitos primero)
+SiNo -> comparaciones de letras con la temporal
+```
+
+Cubre el patron clasificador completo (letra/digito/especial anidado), los `Si` de solo
+digitos y los de solo letras (un numero va a la rama SiNo). Cada aplicacion avisa en la
+conversion. `Is_Number/Is_String/Is_Array` existen en RAPTOR 2016.
+
 ## Coordinador IA opcional
 
 `psc2rap -i` abre un asistente en tu navegador (`http://127.0.0.1:8612`) que
 genera el `.ext` a partir de tu pseudocodigo con el modelo que tu elijas:
 Groq, Google AI Studio, OpenRouter, Cerebras, Mistral o modelos locales
-(Ollama, LM Studio, llama-server - autodetectados). El traductor revalida
-todo lo que propone el modelo antes de convertir: el modelo propone, el
-traductor dispone. Tu configuracion y claves viven solo en tu navegador.
+(Ollama, LM Studio, llama-server - autodetectados al arrancar). El traductor
+revalida todo lo que propone el modelo antes de convertir: **el modelo
+propone, el traductor dispone**. Tu configuracion y claves viven solo en tu
+navegador.
 
 ## Actualizaciones
 
-```text
+```bash
 psc2rap -u
 ```
 
 ```text
-version actual: 2.1.0
-version remota: 2.1.1
-hay version nueva: 2.1.1 (tienes 2.1.0).
+version actual: 2.1.1
+version remota: 2.2.0
+hay version nueva: 2.2.0 (tienes 2.1.1).
 vuelve a ejecutar el instalador:
   curl -fsSL https://raw.githubusercontent.com/ZLostTK/Pseint2Rap/main/install.sh | bash
 ```
@@ -171,8 +211,8 @@ vez al dia, si existe una version nueva.
 
 ## Requisitos
 
-- Conversion y coordinador: ninguno aparte (todo viene en el instalador;
-  el coordinador usa `npm install` automatico si tienes Node, o avisa como
+- Conversion y coordinador: ninguno aparte (todo viene en el instalador; el
+  coordinador usa `npm install` automatico si tienes Node, o avisa como
   activarlo)
 - `-r` / `-barrido`: RAPTOR 2016 instalado (Wine en Linux)
 
