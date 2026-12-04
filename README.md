@@ -1,6 +1,6 @@
 # psc2rap - binarios precompilados
 
-Binarios de [Pseint2Rap](https://github.com/ZLostTK/Pseint2Rap) (codigo fuente privado).
+Binarios de [Pseint2Rap-priv](https://github.com/ZLostTK/Pseint2Rap-priv) (codigo fuente privado).
 
 ## Instalar
 
