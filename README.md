@@ -216,6 +216,14 @@ vez al dia, si existe una version nueva.
   activarlo)
 - `-r` / `-barrido`: RAPTOR 2016 instalado (Wine en Linux)
 
+## Creditos
+
+<p align="center">
+  <a href="https://github.com/ZLostTK"><img src="https://github.com/ZLostTK.png?size=72" width="72" alt="ZLostTK"/><br><b>ZLostTK</b><br><sub>autor</sub></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/AdvvyX"><img src="https://github.com/AdvvyX.png?size=72" width="72" alt="AdvvyX"/><br><b>AdvvyX</b><br><sub>contribuidor</sub></a>
+</p>
+
 ## Soporte
 
 Correo: **anxerdev@gmail.com** - Discord: **https://discord.com/invite/wbPPpcPfMS**
