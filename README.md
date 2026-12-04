@@ -89,28 +89,59 @@ Opciones
 
 ## Que traduce
 
-- `Si/SiNo`, `Mientras`, `Repetir...Hasta Que`, `Para...Con Paso`,
-  `Segun...De Otro Modo` (etiquetas multiples y negativas incluidas)
-- `SubProceso` con retorno y parametros; **direcciones in/out analizadas
-  automaticamente** por uso real
-- `Dimension` 1D y 2D nativa de RAPTOR
-- `Para cada elemento de A` con escritura de vuelta al arreglo
-- Sintaxis flexible completa: `Mostrar/Imprimir` = `Escribir`,
-  `a Es Mayor Que b`, `n Es Par`, `b Es Multiplo De i`, `Funcion Nombre` sin
-  parentesis, llamadas sin parentesis, argumentos separados por espacios,
-  `Leer a b c` sin comas, operadores `~ & |`
-- Funciones: `RC, ABS, LN, EXP, SEN, COS, TAN, ASEN, ACOS, ATAN, TRUNC, REDON,
-  AZAR, ALEATORIO, LONGITUD, CONCATENAR, MAXIMO, MINIMO, ASCII, CARACTER, PI`
-  y consultas de tipo `Is_Number / Is_String / Is_Array`
-- **Proteccion automatica con Is_Number**: detecta rangos de caracteres en los
-  `Si` y reestructura con una variable temporal para evitar el error
-  `Can't compare these values: NUMBER_KIND STRING_KIND` de RAPTOR
-- `Escribir` seguido de `Leer` se fusiona en un GET con prompt-expresion que
-  RAPTOR evalua (`"Ingrese el " + i + "° = "` muestra `Ingrese el 1° =`)
+| PSeInt | Raptor |
+|---|---|
+| `Algoritmo ... FinAlgoritmo` | subchart `main` (Start/End) |
+| `Definir x Como Entero/Real/Caracter/Logico` | asignacion inicial `x:=0 / 0.0 / "" / true` |
+| `Escribir a, b, c` | `PUT "a" + b + "c"` (expresion concatenada con `+`) |
+| `Escribir ... Sin Saltar` | PUT sin salto de linea (`_new_line=False`) |
+| `Escribir ...` seguido de `Leer x` | **GET con prompt-expresion** (`_input_expression=True`): literales citados y variables concatenadas con `+`; RAPTOR **evalua** el prompt al mostrar el dialogo (p. ej. `"Ingrese el " + i + "° = "` muestra `Ingrese el 1° =`) |
+| `x <- expr` / `x = expr` | `x:=expr`; si la expresion es booleana se genera un Selection `Verdadero/Falso` |
+| `Si flag Entonces` (condicion booleana simple) | `flag = true` |
+| `Si/SiNo/FinSi` | Selection (Yes/No) |
+| `Mientras c Hacer` | Loop con test arriba, salida `not (c)` |
+| `Repetir ... Hasta Que c` | Loop con test abajo (cuerpo antes del test) |
+| `Para i<-a Hasta b [Con Paso p]` | `i:=a` + Loop (salida `i > b`, o `i < b` con paso negativo) + incremento al final del cuerpo |
+| `Segun x Hacer ... De Otro Modo` | cadena de Selection anidados |
+| `SubProceso n(p...)` / `SubProceso r <- n(p...)` | tab de procedimiento + `Call`; **direcciones analizadas automaticamente**: lee y escribe -> `in out`, solo escribe -> `out`, solo lee -> `in` (los literales solo pueden ir a parametros `in`) |
+| `Dimension v[n]` / `mat[f,c]` | arrays de Raptor `v[i]`, `mat[f,c]` (2D **nativo** segun doc oficial; se omiten: Raptor crea los arrays con la primera asignacion/GET) |
+| comentarios `//` iniciales | CommentBox verde junto al Start |
+| `Mostrar` / `Imprimir` | alias de `Escribir` |
+| `Escribir ... Sin Bajar` | alias de `Sin Saltar` |
+| `Escribir a " texto" x` (args separados por espacios) | PUT con argumentos separados por yuxtaposicion |
+| `Limpiar Pantalla` / `Borrar Pantalla` | omitido con aviso (RAPTOR no limpia consola) |
+| `Esperar Tecla` / `Esperar N Segundos` | omitido con aviso |
+| `Para i Desde a Hasta b` | forma flexible de `Para i <- a Hasta b` |
+| `Para cada elemento de A Hacer` | loop indexado con `elemento:=A[idx]` antes del cuerpo y `A[idx]:=elemento` al final (escritura de vuelta, semantica PSeInt) |
+| `Funcion Nombre` (sin parentesis) | subproceso sin retorno ni parametros |
+| `Saludar` (llamada sin parentesis) | `Call Saludar()` |
+| `x por referencia` en parametros | se analiza el uso real: `in`/`out`/`in out` |
+| `Si cond Entonces acc` (en una linea) | Selection con la accion dentro |
+| `Entonces acc` en linea propia | se une al cuerpo del `Si` |
+| `Fin Si` / `Fin Para` / `Fin Segun` (con espacio) | igual que `Finsi`/`Finpara`/`Finsegun` |
+| `Leer a b c` (sin comas) | varios GET |
+| operadores `~` `&` `|` | `not` / `and` / `or` |
+| `a Es Mayor/Menor (o Igual) Que b` | `a > / < / >= / <= b` |
+| `n Es Par / Impar` | `(n mod 2) = 0 / <> 0` |
+| `b Es Multiplo De i` | `(b mod i) = 0` |
+| `c Es Entero / Real / Positivo / Negativo` | `(c = floor(c))` / `<>` / `> 0` / `< 0` |
+| `Segun` con etiquetas multiples o negativas (`-1,-5:`) | condicion `x = -1 or x = -5` en la cadena de Selection |
+| `Leer` dentro de subprocesos, `Definir` locales | init local del subproceso (no contaminan el main) |
 
-En el codigo fuente hay 22 ejemplos complejos (HARD-LEVEL) que convierten
-todos: los que otros enfoques dejan tirados (`Funcion` sin parentesis,
-`Para cada`, coloquial, `Segun` con etiquetas negativas).
+Funciones (verificado contra la ayuda oficial de PSeInt y la doc de RAPTOR 2016):
+`RC/RAIZ->sqrt, ABS->abs, LN->log, EXP->e^(x), SEN/COS/TAN->sin/cos/tan,
+ASEN/ASIN->arcsin, ACOS->arccos, ATAN(x)->arctan(x,1) (la firma oficial es arctan(y,x)),
+TRUNC->floor (aviso: hacia cero, difiere con negativos), REDON->floor(x+0.5),
+AZAR(n)->floor(n*random), ALEATORIO(a,b)->floor((b-a+1)*random)+a,
+LONGITUD->Length_Of, CONCATENAR->+, MAYUSCULAS/MINUSCULAS->sin equivalente
+(aviso; el patron de comparacion lo resuelve), SUBCADENA->aviso (no hay
+left/right en RAPTOR: usar bucle con s[i]), CONVERTIRANUMERO/ATEXTO->aviso,
+MAXIMO/MINIMO->max/min, ASCII->To_ASCII, CARACTER->To_Character, PI->pi`.
+Consultas de tipo RAPTOR disponibles por nombre: `Is_Number, Is_String,
+Is_Character, Is_Array, Is_2D_Array`.
+
+Caso especial: `Minusculas(v) = "s"` (comillas simples o dobles) -> `(v = "s" or v = "S")`
+(Raptor 2016 no tiene to_lower).
 
 ## Coordinador IA opcional
 
